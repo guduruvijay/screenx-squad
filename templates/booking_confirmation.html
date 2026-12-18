@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% block title %}Ticket {{ booking.booking_id }}{% endblock %}
+
+{% block head_extra %}
+<style>
+  .ticket-card {
+    max-width: 680px;
+    margin: 0 auto;
+    border-top: 5px solid var(--accent);
+  }
+  .ticket-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 1rem;
+    margin: 1.25rem 0;
+    padding: 1rem;
+    background: var(--surface-alt);
+    border-radius: 10px;
+    border: 1px solid var(--border);
+  }
+  .field-label { font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+  .field-value { font-size: 1rem; font-weight: 700; margin-top: 0.15rem; }
+  .sns-box {
+    background: rgba(56, 189, 248, 0.08);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    border-radius: 10px;
+    padding: 1rem;
+    margin-top: 1rem;
+    font-size: 0.9rem;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="card ticket-card">
+  <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
+    <div>
+      <span class="field-label">Booking Reference</span>
+      <h1 style="margin: 0.15rem 0 0; font-size: 1.55rem;">{{ booking.booking_id }}</h1>
+    </div>
+    {% if booking.status == "CONFIRMED" %}
+      <span class="badge badge-ok" style="font-size: 0.9rem; padding: 0.35rem 0.85rem;">CONFIRMED</span>
+    {% else %}
+      <span class="badge badge-bad" style="font-size: 0.9rem; padding: 0.35rem 0.85rem;">CANCELLED</span>
+    {% endif %}
+  </div>
+
+  <div class="ticket-grid">
+    <div>
+      <div class="field-label">Movie</div>
+      <div class="field-value">{{ booking.movie_title }}</div>
+    </div>
+    <div>
+      <div class="field-label">Theater &amp; City</div>
+      <div class="field-value">{{ booking.theater }} ({{ booking.city }})</div>
+    </div>
+    <div>
+      <div class="field-label">Showtime</div>
+      <div class="field-value">{{ booking.show_date }} at {{ booking.show_time }}</div>
+    </div>
+    <div>
+      <div class="field-label">Booked Seats</div>
+      <div class="field-value" style="color: var(--gold);">{{ booking.seats | join(", ") }}</div>
+    </div>
+    <div>
+      <div class="field-label">Total Amount</div>
+      <div class="field-value">{{ currency_symbol }}{{ booking.total_amount_num }}</div>
+    </div>
+    <div>
+      <div class="field-label">Booked At (UTC)</div>
+      <div class="field-value" style="font-size: 0.88rem;">{{ booking.created_at }}</div>
+    </div>
+  </div>
+
+  <div class="sns-box">
+    <strong>Amazon SNS Notification Status:</strong>
+    {% if booking.sns_status == "ACCEPTED_BY_SNS" %}
+      <span class="badge badge-ok">Accepted by SNS</span>
+      <p style="margin: 0.5rem 0 0; color: #cbd5e1;">
+        SNS MessageId: <code>{{ booking.sns_message_id }}</code><br>
+        <em>Note:</em> Amazon SNS accepted the publish request and fans it out to <strong>confirmed subscribers</strong>
+        on the configured topic (no sensitive PII or passwords are included). If an email has not clicked
+        <em>"Confirm subscription"</em> in its inbox, SNS will not deliver emails to it.
+      </p>
+    {% elif booking.sns_status == "NOT_CONFIGURED" %}
+      <span class="badge badge-warn">Not Configured</span>
+      <p style="margin: 0.5rem 0 0; color: #cbd5e1;">
+        <code>SNS_TOPIC_ARN</code> was not set in the server environment, so no SNS email alert was sent.
+      </p>
+    {% else %}
+      <span class="badge badge-bad">{{ booking.sns_status }}</span>
+      <p style="margin: 0.5rem 0 0; color: #cbd5e1;">
+        Your booking is safely stored in DynamoDB, but publishing to SNS did not complete. Check EC2 IAM permissions
+        (<code>sns:Publish</code>) and <code>SNS_TOPIC_ARN</code>.
+      </p>
+    {% endif %}
+  </div>
+
+  <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.5rem;">
+    <div style="display: flex; gap: 0.65rem; flex-wrap: wrap;">
+      <a href="{{ url_for('my_bookings') }}" class="btn btn-secondary">All My Bookings</a>
+      <a href="{{ url_for('index') }}" class="btn btn-primary">Book Another Show</a>
+    </div>
+
+    {% if booking.status == "CONFIRMED" %}
+      <form method="POST" action="{{ url_for('cancel_booking', booking_id=booking.booking_id) }}"
+            onsubmit="return confirm('Cancel booking {{ booking.booking_id }} and release your seats?');">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn-danger">Cancel Booking</button>
+      </form>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

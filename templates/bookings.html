@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}My Bookings{% endblock %}
+
+{% block head_extra %}
+<style>
+  .bookings-list { display: grid; gap: 1rem; }
+  .booking-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+  .booking-meta { color: var(--muted); font-size: 0.9rem; margin: 0.25rem 0 0; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1.25rem;">
+  <div>
+    <h1 style="margin: 0;">My Bookings</h1>
+    <p style="margin: 0.25rem 0 0; color: var(--muted);">
+      Retrieved from Amazon DynamoDB via the <code>user_email-index</code> GSI.
+    </p>
+  </div>
+  <a href="{{ url_for('index') }}" class="btn btn-primary">Browse Shows</a>
+</div>
+
+{% if db_error %}
+  <div class="alert alert-danger" role="alert">
+    <strong>Database Error:</strong> {{ db_error }}
+  </div>
+{% endif %}
+
+{% if bookings %}
+  <div class="bookings-list">
+    {% for b in bookings %}
+      <article class="card booking-row">
+        <div>
+          <div style="display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap;">
+            <strong style="font-size: 1.08rem;">{{ b.movie_title }}</strong>
+            {% if b.status == "CONFIRMED" %}
+              <span class="badge badge-ok">CONFIRMED</span>
+            {% else %}
+              <span class="badge badge-bad">CANCELLED</span>
+            {% endif %}
+          </div>
+          <p class="booking-meta">
+            Ref: <code>{{ b.booking_id }}</code> &bull; {{ b.theater }} ({{ b.city }})
+          </p>
+          <p class="booking-meta">
+            Showtime: {{ b.show_date }} at {{ b.show_time }} &bull;
+            Seats: <strong style="color: var(--gold);">{{ b.seats | join(", ") }}</strong> &bull;
+            Total: <strong>{{ currency_symbol }}{{ b.total_amount_num }}</strong>
+          </p>
+        </div>
+
+        <div style="display: flex; gap: 0.5rem; align-items: center;">
+          <a href="{{ url_for('booking_detail', booking_id=b.booking_id) }}" class="btn btn-secondary btn-sm">
+            View Ticket
+          </a>
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+
+  {% if has_prev or next_cursor %}
+    <div style="display: flex; justify-content: flex-end; gap: 0.75rem; margin-top: 1.25rem;">
+      {% if has_prev %}
+        <a href="{{ url_for('my_bookings') }}" class="btn btn-secondary btn-sm">&larr; First Page</a>
+      {% endif %}
+      {% if next_cursor %}
+        <a href="{{ url_for('my_bookings', cursor=next_cursor) }}" class="btn btn-primary btn-sm">Next Page &rarr;</a>
+      {% endif %}
+    </div>
+  {% endif %}
+{% elif not db_error %}
+  <div class="card">
+    <h2 style="margin-top: 0;">No Bookings Yet</h2>
+    <p style="color: var(--muted);">You haven't booked any movie tickets yet. Explore upcoming shows to reserve your seats!</p>
+    <a href="{{ url_for('index') }}" class="btn btn-primary">Find Movies</a>
+  </div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,24 @@
+# Environment files & secrets
+.env
+*.env
+!*.env.example
+
+# Python virtual environments & caches
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+
+# Logs & OS files
+*.log
+.DS_Store
+Thumbs.db
+
+# Local packaging artifacts
+*.zip
+*.pdf
+instance/

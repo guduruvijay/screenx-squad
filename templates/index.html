@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+{% block title %}Browse Shows{% endblock %}
+
+{% block head_extra %}
+<style>
+  .hero {
+    background: linear-gradient(135deg, rgba(225, 29, 72, 0.18), rgba(245, 158, 11, 0.12)), var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 1.75rem;
+    margin-bottom: 1.5rem;
+  }
+  .hero h1 { margin: 0 0 0.45rem; font-size: 1.85rem; }
+  .hero p { margin: 0; color: var(--muted); max-width: 720px; }
+
+  .filter-bar {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+    gap: 0.85rem;
+    align-items: end;
+    margin-bottom: 1.5rem;
+  }
+
+  .filter-actions {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+  }
+
+  .movies-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+    gap: 1.15rem;
+  }
+
+  .movie-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 0.9rem;
+  }
+
+  .movie-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 0.5rem;
+  }
+
+  .movie-title { margin: 0; font-size: 1.18rem; color: #fff; }
+  .movie-meta { font-size: 0.88rem; color: var(--muted); margin: 0.35rem 0; }
+  .movie-synopsis { font-size: 0.9rem; color: #cbd5e1; margin: 0; }
+
+  .movie-footer {
+    border-top: 1px solid var(--border);
+    padding-top: 0.85rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .price-tag { font-size: 1.1rem; font-weight: 800; color: var(--gold); }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <h1>Find Movies &amp; Book Seats Instantly</h1>
+  <p>
+    Search live shows across cities, choose your exact seats on the interactive theater map,
+    and get instant DynamoDB-backed confirmation with Amazon SNS alerts.
+  </p>
+</section>
+
+<section class="card" style="margin-bottom: 1.5rem;">
+  <form method="GET" action="{{ url_for('index') }}" class="filter-bar">
+    <div>
+      <label for="q">Search Movie or Theater</label>
+      <input type="text" id="q" name="q" value="{{ search_query }}" placeholder="e.g. Orbital, IMAX, Hindi">
+    </div>
+
+    <div>
+      <label for="city">City</label>
+      <select id="city" name="city">
+        <option value="">All Cities</option>
+        {% for c in cities %}
+          <option value="{{ c }}" {% if selected_city == c %}selected{% endif %}>{{ c }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div>
+      <label for="genre">Genre</label>
+      <select id="genre" name="genre">
+        <option value="">All Genres</option>
+        {% for g in genres %}
+          <option value="{{ g }}" {% if selected_genre == g %}selected{% endif %}>{{ g }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div>
+      <label for="show_date">Show Date</label>
+      <select id="show_date" name="show_date">
+        <option value="">Any Date</option>
+        {% for d in dates %}
+          <option value="{{ d }}" {% if selected_date == d %}selected{% endif %}>{{ d }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="filter-actions">
+      <button type="submit" class="btn btn-primary">Search</button>
+      <a href="{{ url_for('index') }}" class="btn btn-secondary">Reset</a>
+    </div>
+  </form>
+</section>
+
+{% if db_error %}
+  <div class="alert alert-danger" role="alert">
+    <strong>Database Connection Issue:</strong> {{ db_error }}
+  </div>
+{% endif %}
+
+{% if movies %}
+  <div class="movies-grid">
+    {% for movie in movies %}
+      <article class="card movie-card">
+        <div>
+          <div class="movie-header">
+            <h2 class="movie-title">{{ movie.title }}</h2>
+            <span class="badge badge-muted">{{ movie.genre }}</span>
+          </div>
+          <p class="movie-meta">
+            {{ movie.language }} &bull; {{ movie.rating }} &bull; {{ movie.duration_mins }} mins
+          </p>
+          <p class="movie-meta">
+            <strong>{{ movie.city }}</strong> &mdash; {{ movie.theater }}
+          </p>
+          <p class="movie-meta">
+            Showtime: <strong>{{ movie.show_date }}</strong> at <strong>{{ movie.show_time }}</strong>
+          </p>
+          <p class="movie-synopsis">{{ movie.synopsis }}</p>
+        </div>
+
+        <div>
+          <div style="margin-bottom: 0.75rem;">
+            {% if movie.available_seats_num > 10 %}
+              <span class="badge badge-ok">{{ movie.available_seats_num }} / {{ movie.total_seats_num }} seats available</span>
+            {% elif movie.available_seats_num > 0 %}
+              <span class="badge badge-warn">Only {{ movie.available_seats_num }} seats left</span>
+            {% else %}
+              <span class="badge badge-bad">Sold Out</span>
+            {% endif %}
+          </div>
+
+          <div class="movie-footer">
+            <span class="price-tag">{{ currency_symbol }}{{ movie.ticket_price_num }}</span>
+            {% if movie.available_seats_num > 0 %}
+              <a href="{{ url_for('book_movie', movie_id=movie.movie_id) }}" class="btn btn-primary btn-sm">
+                Select Seats &amp; Book
+              </a>
+            {% else %}
+              <span class="badge badge-bad">Housefull</span>
+            {% endif %}
+          </div>
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+{% elif not db_error %}
+  <div class="card">
+    <h2 style="margin-top: 0;">No Matching Shows Found</h2>
+    <p style="color: var(--muted); margin-bottom: 1rem;">
+      No movie shows matched your current filters, or the DynamoDB <code>MovieMagicMovies</code> table has not been seeded yet.
+    </p>
+    <a href="{{ url_for('index') }}" class="btn btn-secondary">Clear Filters</a>
+  </div>
+{% endif %}
+{% endblock %}

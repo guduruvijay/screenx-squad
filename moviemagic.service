@@ -1,0 +1,15 @@
+[Unit]
+Description=Movie Magic Flask Application (Gunicorn)
+After=network.target
+
+[Service]
+User=ec2-user
+Group=ec2-user
+WorkingDirectory=/home/ec2-user/MovieMagic
+EnvironmentFile=/etc/moviemagic.env
+ExecStart=/home/ec2-user/MovieMagic/.venv/bin/gunicorn --workers 2 --bind 127.0.0.1:8000 --access-logfile - --error-logfile - app:app
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
