@@ -5,8 +5,15 @@
 [![AWS DynamoDB](https://img.shields.io/badge/AWS-DynamoDB-4053D6?logo=amazondynamodb&logoColor=white)](https://aws.amazon.com/dynamodb/)
 [![AWS SNS](https://img.shields.io/badge/AWS-SNS-FF4F8B?logo=amazonsimpleemailservice&logoColor=white)](https://aws.amazon.com/sns/)
 [![Amazon EC2](https://img.shields.io/badge/AWS-EC2%20%7C%20Nginx%20%7C%20Gunicorn-FF9900?logo=amazonec2&logoColor=white)](https://aws.amazon.com/ec2/)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-3.26.197.40-10B981?logo=googlechrome&logoColor=white)](http://3.26.197.40/)
 
 **Movie Magic** is a cloud-native movie ticket booking web application built with **Python (Flask)** and **AWS SDK for Python (Boto3)**. It supports both **zero-config local development** (via an automatic local JSON fallback store) and **production deployment on Amazon EC2** behind **Nginx + Gunicorn**, backed by **Amazon DynamoDB** transactions, **Amazon SNS** booking alerts, and least-privilege **IAM Instance Profile** authentication.
+
+## Live Deployment
+
+- **Web App:** http://3.26.197.40/
+- **Health Check:** http://3.26.197.40/health
+- **AWS Region:** `ap-southeast-2` (Amazon EC2 + DynamoDB + SNS + IAM Role)
 
 ---
 
